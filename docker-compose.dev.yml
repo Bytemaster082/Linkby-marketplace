@@ -1,0 +1,33 @@
+# Development override with hot-reload
+#
+# Stacks on top of docker-compose.yml for local development.
+# Mounts source directories so every save triggers an automatic reload.
+#
+#   make dev
+
+services:
+  server:
+    command: npm run dev
+    volumes:
+      - ./server/src:/app/src
+      # Config files -- needed for drizzle and tsx
+      - ./server/tsconfig.json:/app/tsconfig.json
+
+  client:
+    image: node:22-alpine
+    build: []
+    command: sh -c "[ -d node_modules/.bin ] && npm run dev || (npm install && npm run dev)"
+    working_dir: /app
+    ports:
+      - target: 5173
+        published: 5173
+        protocol: tcp
+    volumes:
+      - ./client:/app
+    environment:
+      VITE_API_PROXY_TARGET: http://server:3001
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+    depends_on:
+      server:
+        condition: service_started
